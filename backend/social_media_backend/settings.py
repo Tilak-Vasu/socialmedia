@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+from datetime import timedelta
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -163,35 +164,46 @@ AUTHENTICATION_BACKENDS = [
     'django.contrib.auth.backends.ModelBackend',
 ]
 
-# 3. CORS Configuration to allow our React frontend to connect
+# --- KEEP THIS ---
+# CORS Configuration
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",  # Your React development server
+    "http://localhost:5173",
     "http://127.0.0.1:3000",
 ]
+
+# --- KEEP THIS ---
+# REST Framework settings for authentication and permissions
 REST_FRAMEWORK = {
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticatedOrReadOnly',
+    ],
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        # Use JWT for authentication
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
-    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
-# 5. dj-rest-auth & simple-jwt Settings
-# This tells dj-rest-auth to use JWTs provided by the simplejwt library.
-
+# --- UPDATE THIS ---
+# We no longer need the REGISTER_SERIALIZER here
 REST_AUTH = {
     'USE_JWT': True,
     'JWT_AUTH_HTTPONLY': False,
-    'LOGIN_SERIALIZER': 'api.serializers.CustomLoginSerializer', # This must be correct
-    'REGISTER_SERIALIZER': 'dj_rest_auth.registration.serializers.RegisterSerializer',
+    'LOGIN_SERIALIZER': 'api.serializers.UsernameOrEmailLoginSerializer',
+    'USER_DETAILS_SERIALIZER': 'api.serializers.CurrentUserSerializer',
 }
 
+# --- REMOVE ALL OF THESE django-allauth SETTINGS ---
+# SITE_ID = 1
+# ACCOUNT_AUTHENTICATION_METHOD = 'email'
+# ACCOUNT_EMAIL_REQUIRED = True
+# ACCOUNT_USERNAME_REQUIRED = True
+# ACCOUNT_EMAIL_VERIFICATION = 'none'
+# ACCOUNT_SIGNUP_PASSWORD_ENTER_TWICE = False
+# ACCOUNT_USER_MODEL_USERNAME_FIELD = 'username'
+# ACCOUNT_USER_MODEL_EMAIL_FIELD = 'email'
 
-# 6. django-allauth Settings (NEW AND CORRECTED)
-# This section tells allauth how to handle user accounts.
-ACCOUNT_USER_MODEL_USERNAME_FIELD = None # We don't use the 'username' field for login.
-ACCOUNT_EMAIL_REQUIRED = True            # An email is required to sign up.
-ACCOUNT_USERNAME_REQUIRED = False        # A username is not required at sign-up (can be set later).
-ACCOUNT_AUTHENTICATION_METHOD = 'email'  # Users will log in using their email address.
-ACCOUNT_EMAIL_VERIFICATION = 'none'      # For development. Change to 'mandatory' for production.
-SITE_ID = 1                              # Required by allauth for managing multiple sites.
+# --- KEEP THIS ---
+# JWT token settings
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
+}

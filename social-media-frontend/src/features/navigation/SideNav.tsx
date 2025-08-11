@@ -5,7 +5,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import type { RootState } from '../../store/store';
 import { toggleSideNav } from '../../store/slices/uiSlice';
 import { useAuth } from '../../hooks/useAuth';
-import defaultAvatar from '../../assets/default-avatar.png';
+import defaultAvatar from '../../assets/default-avatar.png'; // Make sure this path is correct
 
 export const SideNav = () => {
   const location = useLocation();
@@ -13,7 +13,7 @@ export const SideNav = () => {
   const { isSideNavOpen } = useSelector((state: RootState) => state.ui);
   const { isAuthenticated, user } = useAuth();
 
-  // --- STYLES ---
+  // --- STYLES (No changes needed here) ---
 
   const asideStyle: React.CSSProperties = {
     width: isSideNavOpen ? '244px' : '72px',
@@ -37,16 +37,15 @@ export const SideNav = () => {
   };
 
   const toggleButtonStyle: React.CSSProperties = {
-  background: 'none',
-  border: 'none',
-  outline: 'none',
-  width: '100%',
-  padding: '10px 0',
-  cursor: 'pointer',
-  textAlign: isSideNavOpen ? 'right' : 'center',
-  color: '#262626',
-};
-
+    background: 'none',
+    border: 'none',
+    outline: 'none',
+    width: '100%',
+    padding: '10px 0',
+    cursor: 'pointer',
+    textAlign: isSideNavOpen ? 'right' : 'center',
+    color: '#262626',
+  };
 
   const profileCardStyle: React.CSSProperties = {
     padding: '12px 0 12px 12px',
@@ -69,6 +68,8 @@ export const SideNav = () => {
     gap: '16px',
     padding: '12px',
     borderRadius: '8px',
+    textDecoration: 'none', // Added for consistency
+    color: 'inherit',     // Added for consistency
   };
 
   const activeLinkStyle: React.CSSProperties = {
@@ -81,14 +82,15 @@ export const SideNav = () => {
     transition: 'opacity 0.1s linear',
     whiteSpace: 'nowrap',
   };
-const avatarStyle: React.CSSProperties = {
-  width: '40px',
-  height: '40px',
-  borderRadius: '50%',
-  flexShrink: 0,
-  transition: 'width 0.2s ease, height 0.2s ease',
-  marginLeft: '-10px', // Adjust this value as needed
-};
+  
+  const avatarStyle: React.CSSProperties = {
+    width: '40px',
+    height: '40px',
+    borderRadius: '50%',
+    flexShrink: 0,
+    transition: 'width 0.2s ease, height 0.2s ease',
+    marginLeft: '-10px',
+  };
 
   // --- RENDER LOGIC ---
 
@@ -98,20 +100,18 @@ const avatarStyle: React.CSSProperties = {
       <div style={profileCardStyle}>
         {isAuthenticated && user ? (
           // Authenticated View
-          <>
+          <Link to={`/profile/${user.username}`} style={{...linkStyle, padding: 0}}>
             <img
-            src={user.profile?.profile_picture || defaultAvatar}
+              src={user.profile?.profile_picture || defaultAvatar}
               alt={user.username}
               style={avatarStyle}
             />
             <div style={textSpanStyle}>
               <strong>{user.username}</strong>
             </div>
-          </>
+          </Link>
         ) : (
-          // Guest View: Show a Login link instead of profile info
-          // This is a design choice. The TopNav handles the main login button.
-          // This area can be left empty or used for a "Login" prompt.
+          // Guest View: Show a Login link
           <Link to="/login" style={linkStyle}>
              <FiLogIn size={24}/>
              <span style={textSpanStyle}>Log In</span>
@@ -130,6 +130,8 @@ const avatarStyle: React.CSSProperties = {
           </li>
           {isAuthenticated && user && (
             <li>
+              {/* --- THIS IS THE UPDATED LINE --- */}
+              {/* It now uses the authenticated user's username to form the correct URL */}
               <Link to={`/profile/${user.username}`} style={location.pathname.startsWith('/profile') ? activeLinkStyle : linkStyle}>
                 <FiUser size={24} />
                 <span style={textSpanStyle}>Profile</span>
@@ -139,7 +141,7 @@ const avatarStyle: React.CSSProperties = {
         </ul>
       </nav>
 
-      {/* Toggle Button is always at the bottom of the flex container */}
+      {/* Toggle Button */}
       <div style={toggleContainerStyle}>
         <button style={toggleButtonStyle} onClick={() => dispatch(toggleSideNav())}>
           {isSideNavOpen ? <FiChevronLeft size={24} /> : <FiChevronRight size={24} />}

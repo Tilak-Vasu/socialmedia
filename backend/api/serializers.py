@@ -1,95 +1,144 @@
-# api/serializers.py
-
-from dj_rest_auth.serializers import LoginSerializer as RestAuthLoginSerializer
-
-from rest_framework import serializers
-from .models import Profile, Post, Comment, Like
 from django.contrib.auth import get_user_model
-from django.contrib.auth import authenticate
+from django.utils.translation import gettext_lazy as _
+from rest_framework import serializers
+from rest_framework.validators import UniqueValidator
+from dj_rest_auth.registration.serializers import RegisterSerializer as RestAuthRegisterSerializer
+from dj_rest_auth.serializers import LoginSerializer, UserDetailsSerializer
+
+from .models import Profile, Post, Comment
 
 User = get_user_model()
 
-class CustomLoginSerializer(serializers.Serializer):
-    """
-    Handles login for users with either their email or username.
-    """
-    login = serializers.CharField(required=True)
-    password = serializers.CharField(
-        style={'input_type': 'password'},
-        trim_whitespace=False,
-        required=True,
-    )
+
+# -----------------------
+# LOGIN: username OR email
+# -----------------------
+class UsernameOrEmailLoginSerializer(LoginSerializer):
+    identifier = serializers.CharField(required=True)
+    password = serializers.CharField(style={'input_type': 'password'})
 
     def validate(self, attrs):
-        login = attrs.get('login')
+        identifier = attrs.get('identifier')
         password = attrs.get('password')
 
-        if not login or not password:
-            raise serializers.ValidationError('Must include "login" and "password".', code='authorization')
+        if not identifier or not password:
+            raise serializers.ValidationError(_("Must include 'identifier' and 'password'."))
 
-        # Use Django's built-in authentication system, which will automatically
-        # try our custom EmailOrUsernameBackend.
-        request = self.context.get('request')
-        user = authenticate(request=request, username=login, password=password)
+        # Figure out if identifier is an email or username
+        if '@' in identifier:
+            try:
+                user_obj = User.objects.get(email__iexact=identifier)
+                username = user_obj.get_username()
+            except User.DoesNotExist:
+                raise serializers.ValidationError(_("Invalid email or password."))
+        else:
+            username = identifier
 
-        if not user:
-            # If authentication fails, raise a validation error.
-            msg = 'Unable to log in with provided credentials.'
-            raise serializers.ValidationError(msg, code='authorization')
+        attrs['username'] = username
+        return super().validate(attrs)
 
-        # If authentication succeeds, attach the user to the serializer's data.
-        attrs['user'] = user
-        return attrs
+class UserRegistrationSerializer(serializers.ModelSerializer):
+    """
+    Handles the creation of a new user and their associated profile.
+    This serializer is used by our simple, custom RegisterView.
+    """
+    # We add password2 for confirmation on the frontend
+    password2 = serializers.CharField(style={'input_type': 'password'}, write_only=True)
 
-
-
-# Serializer to display basic user info, used for search results.
-class UserSearchSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ['username', 'profile'] # Assuming you have a related_name 'profile' on the Profile model
+        fields = ["username", "email", "password", "password2"]
+        extra_kwargs = {
+            'password': {'write_only': True} # Password should not be readable
+        }
 
-# Serializer for viewing and editing the logged-in user's profile.
-class ProfileSerializer(serializers.ModelSerializer):
-    username = serializers.CharField(source='user.username', read_only=True)
+    def validate(self, attrs):
+        """
+        Ensure the two password fields match.
+        """
+        if attrs['password'] != attrs['password2']:
+            raise serializers.ValidationError({"password": "Password fields didn't match."})
+        
+        # Check if email already exists
+        if User.objects.filter(email=attrs['email']).exists():
+            raise serializers.ValidationError({"email": "A user with that email already exists."})
+            
+        # Check if username already exists
+        if User.objects.filter(username=attrs['username']).exists():
+            raise serializers.ValidationError({"username": "A user with that username already exists."})
+
+        return attrs
+
+    def create(self, validated_data):
+        """
+        Creates the user and their profile.
+        """
+        # Remove password2 from the data before creating the user
+        validated_data.pop('password2')
+        
+        # Use create_user to properly hash the password
+        user = User.objects.create_user(**validated_data)
+        
+        # Create the user's profile automatically
+        Profile.objects.create(user=user)
+        
+        return user
+
+
+# -----------------------
+# PROFILE (nested)
+# -----------------------
+class ProfileSerializerForUser(serializers.ModelSerializer):
     class Meta:
         model = Profile
-        fields = ['username', 'bio', 'profile_picture']
+        fields = ['bio', 'profile_picture']
 
-# Serializer for comments, showing who commented.
+
+class PostAuthorSerializer(serializers.ModelSerializer):
+    profile = ProfileSerializerForUser(read_only=True)
+    class Meta:
+        model = User
+        fields = ['id', 'username', 'profile']
+
+
+# -----------------------
+# COMMENTS
+# -----------------------
 class CommentSerializer(serializers.ModelSerializer):
-    author_username = serializers.ReadOnlyField(source='author.username')
+    author = PostAuthorSerializer(read_only=True)
+
     class Meta:
         model = Comment
-        fields = ['id', 'post', 'author_username', 'text', 'created_at']
-        read_only_fields = ['post']
+        fields = ['id', 'author', 'text', 'created_at']
+        read_only_fields = ['author']
 
-# The main serializer for Posts, which includes nested/calculated data.
+
+# -----------------------
+# POSTS
+# -----------------------
 class PostSerializer(serializers.ModelSerializer):
-    author_username = serializers.ReadOnlyField(source='author.username')
-    likes_count = serializers.SerializerMethodField()
+    author = PostAuthorSerializer(read_only=True)
     comments = CommentSerializer(many=True, read_only=True)
+    likes_count = serializers.SerializerMethodField()
+    is_liked_by_user = serializers.SerializerMethodField()
 
     class Meta:
         model = Post
         fields = [
-            'id',
-            'author', # Keep for write operations
-            'author_username', # Read-only for display
-            'media_file',
-            'description',
-            'created_at',
-            'likes_count',
-            'comments',
+            'id', 'author', 'media_file', 'description', 'created_at',
+            'likes_count', 'is_liked_by_user', 'comments',
         ]
-        # The author is automatically set to the logged-in user in the view.
-        read_only_fields = ['author']
+
+    def get_likes_count(self, obj):
+        return obj.likes.count()
+
+    def get_is_liked_by_user(self, obj):
+        user = self.context['request'].user
+        return user.is_authenticated and obj.likes.filter(user=user).exists()
 
     def validate(self, data):
-        """
-        Check that a post has either a media file or a description.
-        """
-        has_media = data.get('media_file')
+        request = self.context.get('request')
+        has_media = request.FILES.get('media_file') if request else None
         has_description = data.get('description')
 
         if not has_media and not has_description:
@@ -97,6 +146,34 @@ class PostSerializer(serializers.ModelSerializer):
         
         return data
 
-    def get_likes_count(self, obj):
-        return obj.likes.count()
-        
+
+# -----------------------
+# CURRENT USER
+# -----------------------
+class CurrentUserSerializer(UserDetailsSerializer):
+    profile = ProfileSerializerForUser(read_only=True)
+
+    class Meta(UserDetailsSerializer.Meta):
+        model = User
+        fields = ['id', 'username', 'email', 'profile']
+
+
+# -----------------------
+# PROFILE MAIN
+# -----------------------
+class ProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Profile
+        fields = ['bio', 'profile_picture']
+
+
+# -----------------------
+# USER SEARCH
+# -----------------------
+class UserSearchSerializer(serializers.ModelSerializer):
+    profile = ProfileSerializerForUser(read_only=True)
+    class Meta:
+        model = User
+        fields = ['username', 'profile']
+
+

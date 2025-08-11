@@ -4,13 +4,19 @@ import { configureStore } from '@reduxjs/toolkit';
 import authReducer from './slices/authSlice';
 import uiReducer from './slices/uiSlice';
 
-export const store = configureStore({
+// --- Your existing configuration is perfect ---
+const storeConfig = {
   reducer: {
     auth: authReducer,
     ui: uiReducer,
   },
-});
+};
 
-// Infer the `RootState` and `AppDispatch` types from the store itself
+export const store = configureStore(storeConfig);
+
+// --- Type definitions are perfect ---
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;
+
+// We are not directly exporting the store to avoid circular dependencies,
+// the interceptor will handle this.

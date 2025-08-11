@@ -16,6 +16,13 @@ export const getPostById = (postId: number) => {
 };
 
 /**
+ * Fetches all posts by a specific user ID.
+ */
+export const getUserPosts = (userId: number) => {
+  return apiClient.get<Post[]>(`/posts/?author=${userId}`);
+};
+
+/**
  * Creates a new post. The data should be FormData.
  */
 export const createPost = (postData: FormData) => {
@@ -46,4 +53,19 @@ export const getCommentsForPost = (postId: number) => {
  */
 export const addCommentToPost = (postId: number, text: string) => {
   return apiClient.post<Comment>(`/posts/${postId}/comments/`, { text });
+};
+
+export const updatePost = (postId: number, description: string) => {
+  return apiClient.patch<Post>(`/posts/${postId}/`, { description });
+};
+
+/**
+ * Deletes a post by its ID.
+ */
+export const deletePost = (postId: number) => {
+  return apiClient.delete(`/posts/${postId}/`);
+};
+
+export const getLikedPosts = () => {
+  return apiClient.get<Post[]>('/posts/liked/');
 };

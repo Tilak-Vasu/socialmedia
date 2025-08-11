@@ -60,7 +60,7 @@ const LoginPage = () => {
   return (
     <div style={pageStyle}>
       <Card style={cardStyle}>
-        <h1 style={headerStyle}>AppName</h1>
+        <h1 style={headerStyle}>SocioHolic</h1>
         
         {/* Conditionally render the correct form based on the state */}
         {isLoginView ? (

@@ -1,3 +1,4 @@
+// src/store/slices/authSlice.ts
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { User } from '../../types';
 
@@ -6,35 +7,40 @@ interface AuthState {
   user: User | null;
 }
 
-// Load persisted user from localStorage
-const storedUser = localStorage.getItem('user');
 const initialState: AuthState = {
-  isAuthenticated: !!storedUser,
-  user: storedUser ? JSON.parse(storedUser) : null,
+  isAuthenticated: false,
+  user: null,
+};
+
+// Check localStorage for tokens and user info on app load
+const loadUserFromLocalStorage = (): AuthState => {
+  const accessToken = localStorage.getItem('accessToken');
+  const user = localStorage.getItem('user');
+  if (accessToken && user) {
+    return { isAuthenticated: true, user: JSON.parse(user) };
+  }
+  return initialState;
 };
 
 const authSlice = createSlice({
   name: 'auth',
-  initialState,
+  initialState: loadUserFromLocalStorage(),
   reducers: {
-    // This action is dispatched after a successful login API call
     setCredentials(state, action: PayloadAction<{ user: User }>) {
       state.user = action.payload.user;
       state.isAuthenticated = true;
-      // Persist to localStorage
-      localStorage.setItem('user', JSON.stringify(action.payload.user));
     },
-    // This action is dispatched when the user clicks "Log Out"
     logOut(state) {
       state.user = null;
       state.isAuthenticated = false;
-      // Remove persisted data
-      localStorage.removeItem('user');
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
+    },
+    updateUser(state, action: PayloadAction<{ user: User }>) {
+      if (state.user) {
+        state.user = action.payload.user;
+      }
     },
   },
 });
 
-export const { setCredentials, logOut } = authSlice.actions;
+export const { setCredentials, logOut, updateUser } = authSlice.actions;
 export default authSlice.reducer;

@@ -1,39 +1,62 @@
-import type { User } from '../../types'; // Expects the full User object
- // Expects the full User object
+import type { User } from '../../types';
 import { Button } from '../../components/ui/Button';
 import defaultAvatar from '../../assets/default-avatar.png';
 
 interface ProfileHeaderProps {
-  userProfile: User; // Changed from 'Profile' to 'User'
+  userProfile: User;
   postCount: number;
   isOwnProfile: boolean;
+  onEditClick: () => void;
 }
 
-export const ProfileHeader = ({ userProfile, postCount, isOwnProfile }: ProfileHeaderProps) => {
-  if (!userProfile) return null;
-
+export const ProfileHeader = ({ userProfile, postCount, isOwnProfile, onEditClick }: ProfileHeaderProps) => {
   const { username, profile } = userProfile;
-  const { bio, profile_picture } = profile;
+  const { bio, profile_picture } = profile || {}; // Add fallback for undefined profile
 
   return (
-    <header style={{ display: 'flex', gap: '50px', marginBottom: '44px' }}>
-      <img
-        src={profile_picture || defaultAvatar}
-        alt={username}
-        style={{ width: '150px', height: '150px', borderRadius: '50%' }}
-      />
-      <section>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '20px', marginBottom: '20px' }}>
-          <h2 style={{ fontSize: '28px', margin: 0, fontWeight: 300 }}>{username}</h2>
+    <header style={{ display: 'flex', alignItems: 'center', gap: '3rem', marginBottom: '40px' }}>
+      {/* Profile Picture */}
+      <div
+        style={{
+          width: '150px',
+          height: '150px',
+          borderRadius: '50%',
+          overflow: 'hidden',
+          border: '4px solid #fff',
+          marginLeft: '40px', // Increased margin for more noticeable shift to the right
+        }}
+      >
+        <img
+          src={profile_picture || defaultAvatar}
+          alt={username}
+          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+        />
+      </div>
+
+      {/* Profile Info */}
+      <section style={{ flex: 1, marginTop: '30px' }}> {/* Added margin-top for overall downward shift */}
+        {/* Username & Edit Button */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '20px' }}>
+          <h2 style={{ fontSize: '32px', margin: 0, fontWeight: 600, color: '#333' }}>{username}</h2>
           {isOwnProfile && (
-            <Button variant="secondary">Edit Profile</Button>
+            <Button variant="secondary" onClick={onEditClick}>
+              Edit Profile
+            </Button>
           )}
         </div>
+
+        {/* Post Count */}
         <div style={{ display: 'flex', gap: '40px', marginBottom: '20px' }}>
-          <div><strong>{postCount}</strong> posts</div>
+          <div style={{ fontSize: '18px', fontWeight: '500', color: '#666' }}>
+            <strong>{postCount}</strong> posts
+          </div>
         </div>
+
+        {/* Bio */}
         <div>
-          <p style={{ margin: 0 }}>{bio}</p>
+          <p style={{ fontSize: '16px', color: '#666', marginTop: '20px' }}> {/* Increased margin-top to shift bio downward */}
+            {bio || 'No bio yet.'}
+          </p>
         </div>
       </section>
     </header>

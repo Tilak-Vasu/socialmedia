@@ -1,21 +1,23 @@
 import type { Post } from '../../types';
 import { PostCard } from './PostCard';
-import { Spinner } from '../../components/ui/Spinner';
 
+// --- Updated interface without isLoading and error ---
 interface PostListProps {
   posts: Post[];
-  isLoading: boolean;
-  error: string | null;
+  onPostUpdate: (updatedPost: Post) => void;
+  onPostDelete: (postId: number) => void;
 }
 
-export const PostList = ({ posts, isLoading, error }: PostListProps) => {
-  if (isLoading) return <Spinner />;
-  if (error) return <div>Error: {error}</div>;
-
+export const PostList = ({ posts, onPostUpdate, onPostDelete }: PostListProps) => {
   return (
     <div>
       {posts.map(post => (
-        <PostCard key={post.id} post={post} />
+        <PostCard
+          key={post.id}
+          post={post}
+          onPostUpdate={onPostUpdate}
+          onPostDelete={onPostDelete}
+        />
       ))}
     </div>
   );

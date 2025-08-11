@@ -19,6 +19,7 @@ export interface User {
  * Represents a single comment on a post.
  */
 export interface Comment {
+  author: any;
   id: number;
   author_username: string;
   text: string;

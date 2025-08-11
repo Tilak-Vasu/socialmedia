@@ -1,3 +1,5 @@
+// src/features/auth/LoginForm.tsx
+
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
@@ -5,14 +7,13 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { SocialLoginButtons } from './SocialLoginButtons';
 import { setCredentials } from '../../store/slices/authSlice';
-import { openSideNav } from '../../store/slices/uiSlice';
 import { login } from '../../api/authApi';
 
-export const LoginForm = () => {
+export const LoginForm: React.FC = () => {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
 
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -23,19 +24,24 @@ export const LoginForm = () => {
     setError(null);
 
     try {
+      // Attempt to log in using the credentials
       const response = await login({
-        login: identifier, // changed from username to login
+        identifier, // Username or Email
         password,
       });
 
+      // Extract the response data: user, access token, and refresh token
       const { user, access, refresh } = response.data;
 
-      localStorage.setItem('accessToken', access);
-      localStorage.setItem('refreshToken', refresh);
+      // Store tokens and user data locally (localStorage)
+      localStorage.setItem('accessToken', access);  // Store access token
+      localStorage.setItem('refreshToken', refresh);  // Store refresh token
+      localStorage.setItem('user', JSON.stringify(user));  // Store user data
 
+      // Update Redux store with the user data
       dispatch(setCredentials({ user }));
-      dispatch(openSideNav());
 
+      // Navigate to home/dashboard
       navigate('/');
     } catch (err: any) {
       console.error('Login failed:', err.response?.data || err.message);
@@ -46,47 +52,37 @@ export const LoginForm = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit}>
-      {error && <p style={{ color: 'red', textAlign: 'center' }}>{error}</p>}
-
+    <form onSubmit={handleSubmit} className="space-y-4">
+      {/* Input field for the username or email */}
       <Input
-        label="Username or Email Address"
         type="text"
-        id="login-identifier"
+        placeholder="Username or Email"
         value={identifier}
         onChange={(e) => setIdentifier(e.target.value)}
-        placeholder="Enter your username or email"
-        disabled={isLoading}
         required
       />
 
+      {/* Input field for the password */}
       <Input
-        label="Password"
         type="password"
-        id="login-password"
+        placeholder="Password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
-        placeholder="Enter your password"
-        disabled={isLoading}
         required
       />
 
-      <Button
-        type="submit"
-        isLoading={isLoading}
-        disabled={isLoading}
-        style={{ width: '100%', marginTop: '1rem' }}
-      >
-        Log In
+      {/* Display error message if credentials are invalid */}
+      {error && <p className="text-red-500 text-sm">{error}</p>}
+
+      {/* Login button */}
+      <Button type="submit" disabled={isLoading} className="w-full">
+        {isLoading ? 'Logging in...' : 'Login'}
       </Button>
 
-      <div
-        style={{ textAlign: 'center', margin: '1.5rem 0', color: '#8e8e8e' }}
-      >
-        OR
+      {/* Social login buttons */}
+      <div className="mt-4">
+        <SocialLoginButtons />
       </div>
-
-      <SocialLoginButtons />
     </form>
   );
 };

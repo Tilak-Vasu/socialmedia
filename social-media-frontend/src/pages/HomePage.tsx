@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { getPosts } from '../api/postsApi'; // Assuming this function is created
 import type { Post } from '../types';
 import { PostList } from '../features/posts/PostList';
 import { Spinner } from '../components/ui/Spinner';
+// --- Import the REAL API function ---
+import { getPosts } from '../api/postsApi';
 
 const HomePage = () => {
   const [posts, setPosts] = useState<Post[]>([]);
@@ -10,32 +11,71 @@ const HomePage = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // This function now fetches REAL data from your live backend for EVERYONE.
     const fetchPosts = async () => {
+      setIsLoading(true);
+      setError(null);
+
       try {
-        // This is a placeholder; in a real app, getPosts() would make an API call.
-        // const response = await getPosts();
-        // setPosts(response.data);
-        console.log('Fetching posts...');
-        // Mock data for demonstration
-        const mockPosts: Post[] = [
-          { id: 1, author_username: 'jane_doe', media_file: 'https://via.placeholder.com/600', description: 'A beautiful sunset!', created_at: new Date().toISOString(), likes_count: 150, comments: [], is_liked_by_user: false },
-          { id: 2, author_username: 'john_smith', media_file: null, description: 'Just had a great idea for a new project. What does everyone think about a text-only social media feature?', created_at: new Date().toISOString(), likes_count: 42, comments: [], is_liked_by_user: true },
-        ];
-        setPosts(mockPosts);
+        // --- REAL API CALL ---
+        const response = await getPosts();
+        setPosts(response.data);
+
       } catch (err) {
-        setError('Failed to fetch posts.');
+        console.error("Failed to fetch posts:", err);
+        setError("Could not load the feed. Please try again later.");
+        setPosts([]); // Clear any old posts on error
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchPosts();
-  }, []);
+  }, []); // The empty dependency array means this runs only once when the component first mounts.
+
+  // --- Handler functions for updating and deleting posts ---
+  const handlePostUpdate = (updatedPost: Post) => {
+    setPosts(prevPosts => prevPosts.map(post => (post.id === updatedPost.id ? updatedPost : post)));
+  };
+
+  const handlePostDelete = (postId: number) => {
+    setPosts(prevPosts => prevPosts.filter(post => post.id !== postId));
+  };
+
+  // --- RENDER LOGIC ---
+
+  if (isLoading) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', padding: '4rem' }}>
+        <Spinner />
+      </div>
+    );
+  }
+
+  if (error) {
+     return <div style={{ textAlign: 'center', color: 'red', padding: '4rem' }}>{error}</div>;
+  }
 
   return (
     <div>
-      <center><h1>Home Feed</h1></center>
-      <PostList posts={posts} isLoading={isLoading} error={error} />
+      <h1 style={{ textAlign: 'center', fontWeight: 400 }}>Home Feed</h1>
+      
+      {/* Handle the case where the feed is genuinely empty */}
+      {posts.length === 0 && !isLoading && (
+        <div style={{ textAlign: 'center', color: '#8e8e8e', padding: '4rem 0' }}>
+          <h3>Nothing to see here yet!</h3>
+          <p>When users start posting, their content will appear here.</p>
+        </div>
+      )}
+
+      {/* The PostList now receives real data or an empty array */}
+      <PostList 
+        posts={posts} 
+        // isLoading={isLoading} 
+        // error={null} 
+        onPostUpdate={handlePostUpdate} 
+        onPostDelete={handlePostDelete} 
+      />
     </div>
   );
 };

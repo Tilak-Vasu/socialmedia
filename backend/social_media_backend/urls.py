@@ -14,7 +14,7 @@ urlpatterns = [
 
     # Authentication endpoints provided by dj-rest-auth
     path('api/auth/', include('dj_rest_auth.urls')),
-    path('api/auth/registration/', include('dj_rest_auth.registration.urls')),
+    # path('api/auth/registration/', include('dj_rest_auth.registration.urls')),
 
     # API Schema and Documentation
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
