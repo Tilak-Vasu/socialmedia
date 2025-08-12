@@ -1,7 +1,7 @@
 from django.urls import path, include
 from rest_framework_nested import routers
 from .views import ProfileView, PostViewSet, CommentViewSet, RegisterView, UserSearchView, UserProfileView
-
+from .views import GoogleLogin
 # The main router for top-level resources like posts.
 router = routers.DefaultRouter()
 router.register(r'posts', PostViewSet, basename='post')
@@ -14,7 +14,7 @@ urlpatterns = [
     # Manually defined paths for specific actions.
     path('users/me/', ProfileView.as_view(), name='user-profile'),
     path('users/search/', UserSearchView.as_view(), name='user-search'),
-    
+    path('auth/google/', GoogleLogin.as_view(), name='google_login'),
     # NEW: Add the missing endpoint for getting user profile by username
     path('users/<str:username>/', UserProfileView.as_view(), name='user-profile-by-username'),
 

@@ -62,7 +62,8 @@ MIDDLEWARE = [
     'django.contrib.sessions.middleware.SessionMiddleware',
     # --- ADD THIS LINE ---
     'allauth.account.middleware.AccountMiddleware', 
-    
+    'api.middleware.CrossOriginOpenerPolicyMiddleware', 
+
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -167,10 +168,12 @@ AUTHENTICATION_BACKENDS = [
 # --- KEEP THIS ---
 # CORS Configuration
 CORS_ALLOWED_ORIGINS = [
+        "https://accounts.google.com",
+    "https://www.googleapis.com",
     "http://localhost:5173",
     "http://127.0.0.1:3000",
 ]
-
+CORS_ALLOW_CREDENTIALS = True
 # --- KEEP THIS ---
 # REST Framework settings for authentication and permissions
 REST_FRAMEWORK = {

@@ -11,10 +11,20 @@ from .models import Profile, Post, Comment, Like
 from .serializers import ProfileSerializer, PostSerializer, CommentSerializer, UserRegistrationSerializer, UserSearchSerializer
 from .permissions import IsOwnerOrReadOnly
 from django.contrib.auth import get_user_model
-
+from allauth.socialaccount.providers.google.views import GoogleOAuth2Adapter
+from allauth.socialaccount.providers.oauth2.client import OAuth2Client
+from dj_rest_auth.registration.views import SocialLoginView
 User = get_user_model()
 
-
+class GoogleLogin(SocialLoginView):
+    """
+    Handles the logic for logging in or registering a user via Google.
+    This view receives the access_token from the frontend.
+    """
+    adapter_class = GoogleOAuth2Adapter
+    callback_url = "http://127.0.0.1:8000/accounts/google/login/callback/"
+    client_class = OAuth2Client
+    
 class RegisterView(generics.CreateAPIView):
     """
     A view for creating (registering) new users.
