@@ -78,7 +78,7 @@ export const TopNav = () => {
     top: 0,
     left: 0,
     right: 0,
-    height: '60px',
+    height: '75px',
     backgroundColor: '#fff',
     borderBottom: '1px solid #dbdbdb',
     display: 'flex',
@@ -99,9 +99,10 @@ export const TopNav = () => {
   const searchContainerStyle: React.CSSProperties = {
     position: 'relative',
     flexGrow: 1,
-    width: '300px', // Adjusted to match post width
+    width: '60px', // Adjusted to match post width
     marginTop: '14px', // Added margin-top to bring the search bar down
-    marginLeft: '70px', // This will push the search bar to the right side
+    marginLeft: '80px', // This will push the search bar to the right side
+    marginRight: '30px',
   };
 
   const searchInputStyle: React.CSSProperties = {

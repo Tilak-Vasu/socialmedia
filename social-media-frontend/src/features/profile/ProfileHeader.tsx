@@ -24,6 +24,7 @@ export const ProfileHeader = ({ userProfile, postCount, isOwnProfile, onEditClic
           overflow: 'hidden',
           border: '4px solid #fff',
           marginLeft: '40px', // Increased margin for more noticeable shift to the right
+          marginTop: '30px',
         }}
       >
         <img
@@ -36,7 +37,7 @@ export const ProfileHeader = ({ userProfile, postCount, isOwnProfile, onEditClic
       {/* Profile Info */}
       <section style={{ flex: 1, marginTop: '30px' }}> {/* Added margin-top for overall downward shift */}
         {/* Username & Edit Button */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '20px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '10px' }}>
           <h2 style={{ fontSize: '32px', margin: 0, fontWeight: 600, color: '#333' }}>{username}</h2>
           {isOwnProfile && (
             <Button variant="secondary" onClick={onEditClick}>
